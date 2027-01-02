@@ -261,6 +261,9 @@ pub struct Workspace {
     pub settings: Settings,
     /// Where the app keeps its own files.
     pub app_folder: Option<PathBuf>,
+    /// The `mockaw` command inside the app, which the user can install. `None` where there is
+    /// none to install.
+    pub app_command: Option<PathBuf>,
     /// The token of the Admin API for as long as the app runs.
     pub admin_token: Option<String>,
     pub note: Option<Note>,

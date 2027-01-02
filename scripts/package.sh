@@ -63,9 +63,16 @@ Linux)
     # rune bundle names no file argument in the desktop entry unless it also claims a file type,
     # which on Linux could make the app the default for .json. `%F` lets "Open With" pass a file.
     dpkg-deb --raw-extract "$out"/*.deb "$out/deb"
+    # The `mockaw` command, which `rune bundle` does not put in.
+    cargo build --release --locked -p mockaw-cli
+    install -m 0755 target/release/mockaw "$out/deb/usr/bin/mockaw"
     sed -i 's/^Exec=mockaw-desktop$/Exec=mockaw-desktop %F/' "$out"/deb/usr/share/applications/*.desktop
     sed -i 's/^Maintainer: .*/Maintainer: itsmeyaw <itsmeyaw@users.noreply.github.com>/' \
         "$out/deb/DEBIAN/control"
+    # As `rune bundle` counts it: every installed byte, in KiB.
+    size=$(find "$out/deb" -type f ! -path "$out/deb/DEBIAN/*" -printf '%s\n' |
+        awk '{ bytes += $1 } END { print int((bytes + 1023) / 1024) }')
+    sed -i "s/^Installed-Size: .*/Installed-Size: $size/" "$out/deb/DEBIAN/control"
     dpkg-deb --root-owner-group -Zxz --build "$out/deb" "dist/mockaw-desktop_${version}_amd64.deb"
     cp "$out"/*.AppImage "dist/Mockaw-$version-linux-x86_64.AppImage"
     ;;
@@ -74,17 +81,23 @@ Linux)
     export RUSTFLAGS='-C target-feature=+crt-static'
     rune bundle --out-dir "$out" --format win-dir,win-zip
     cp "$out"/*.zip "dist/Mockaw-$version-windows-x64.zip"
-    update_payload "$(echo "$out"/*-windows-*/)" windows-x64 x86_64-pc-windows-msvc
+    # The setup file and the update hold the `mockaw` command in `bin`. The portable .zip, packed
+    # above, does not.
+    cargo build --release --locked -p mockaw-cli
+    app=$(echo "$out"/*-windows-*/)
+    mkdir "$app/bin"
+    cp target/release/mockaw.exe "$app/bin/"
+    update_payload "$app" windows-x64 x86_64-pc-windows-msvc
     # `rune bundle` puts the binary it is given in front of the packed app, and packs that same
     # binary as the app. Give it the small installer, and the app as a resource under the same
     # name, which replaces the installer in the packed files.
     cargo build --release --locked -p mockaw-desktop --bin mockaw-setup
     rune bundle --out-dir "$out/setup" --format win-setup --file-type json:application/json \
         --bin-path target/release/mockaw-setup.exe \
-        --resource target/release/mockaw-desktop.exe:mockaw-desktop.exe
+        --resource target/release/mockaw-desktop.exe:mockaw-desktop.exe \
+        --resource target/release/mockaw.exe:bin/mockaw.exe
     cp "$out"/setup/*-setup.exe "dist/Mockaw-$version-windows-x64-setup.exe"
 
-    cargo build --release --locked -p mockaw-cli
     name="mockaw-cli-$version-windows-x64"
     cli_folder "$name" target/release/mockaw.exe
     (cd "$out" && 7z a -tzip -bso0 "../../dist/$name.zip" "$name")

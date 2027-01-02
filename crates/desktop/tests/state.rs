@@ -613,6 +613,39 @@ fn a_restart_that_takes_long_is_said_to_be_one() {
     assert_eq!(slow(&workspace), Some(true));
 }
 
+#[test]
+fn installing_the_command_says_how_it_went_and_nothing_after_a_cancel() {
+    let mut workspace = workspace(&[]);
+    let ask = || Action::Library(LibraryAction::InstallCli);
+    let answer = |done| Action::Library(LibraryAction::Done(Report::CliInstalled(done)));
+    assert!(workspace.apply(ask()).is_empty());
+    let command = PathBuf::from("/Applications/Mockaw.app/Contents/Helpers/mockaw");
+    workspace.app_command = Some(command.clone());
+    let effects = workspace.apply(ask());
+    assert!(matches!(
+        &effects[..],
+        [Effect::Background(BackgroundEffect::File(FileEffect::Job(Job::InstallCli(asked))))]
+            if *asked == command
+    ));
+
+    let cancelled = workspace.apply(answer(Ok(None)));
+    assert!(cancelled.is_empty() && workspace.note.is_none() && workspace.messages.is_empty());
+
+    let effects = workspace.apply(answer(Ok(Some("done".to_owned()))));
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::Window(WindowEffect::Announce(words)) if words == "done"))
+    );
+    assert_eq!(
+        workspace.note.as_ref().map(|n| n.words.as_str()),
+        Some("done")
+    );
+
+    workspace.apply(answer(Err("refused".to_owned())));
+    assert_eq!(workspace.messages, ["refused"]);
+}
+
 /// Does what the timers among `effects` are for, as if their time was over.
 fn run_out(workspace: &mut Workspace, effects: Vec<Effect>) -> Vec<Effect> {
     let timers = effects.into_iter().filter_map(|effect| match effect {

@@ -123,10 +123,8 @@ async fn run(
             // Awaited, so that the list is read before anything is written.
             BackgroundEffect::ReadList => deliver(read_list(places.data.clone()).await),
             // Not in the writer task: a URL can take a minute, and saves must not wait for it.
-            BackgroundEffect::File(FileEffect::Job(
-                job @ (Job::Import { .. } | Job::Reimport { .. }),
-            )) => {
-                import(job, &deliver);
+            BackgroundEffect::File(FileEffect::Job(job)) if job.waits() => {
+                run_apart(job, &deliver);
             }
             BackgroundEffect::File(effect) => {
                 let added = match &effect {
@@ -193,8 +191,8 @@ fn send_to_writer(writes: &UnboundedSender<FileEffect>, effect: FileEffect, deli
     }
 }
 
-/// Runs a job that reads a specification.
-fn import(job: Job, deliver: &Deliver) {
+/// Runs a job that can take long, such as one that reads a specification.
+fn run_apart(job: Job, deliver: &Deliver) {
     let deliver = Arc::clone(deliver);
     let into = match &job {
         Job::Import { into, .. } => Some(into.clone()),

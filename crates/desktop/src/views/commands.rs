@@ -35,6 +35,7 @@ pub(crate) enum Command {
     AddExample,
     Settings,
     CheckForUpdates,
+    InstallCli,
     Quit,
     AddHttpRoute,
     AddCrudRoute,
@@ -140,6 +141,8 @@ pub(crate) const COMMANDS: &[Entry] = {
         entry("File", C::AddExample, "Add the Example", None),
         group(entry("File", C::Settings, "Settings…", Some("mod+comma"))),
         entry("File", C::CheckForUpdates, "Check for Updates…", None),
+        // Only on macOS: elsewhere the package brings the command.
+        entry("File", C::InstallCli, "Install the mockaw Command…", None),
         entry("File", C::Quit, "Quit", Some("mod+q")),
         entry(
             "Routes",
@@ -243,6 +246,7 @@ pub(crate) fn available(workspace: &Workspace, command: Command) -> bool {
         | C::CheckForUpdates
         | C::Quit
         | C::Palette => true,
+        C::InstallCli => workspace.app_command.is_some(),
         C::CloseEnvironment => workspace.selected.is_some(),
         C::PreviousEnvironment | C::NextEnvironment => workspace.environments.len() > 1,
         C::StartStop => workspace
@@ -276,12 +280,16 @@ pub(crate) fn available(workspace: &Workspace, command: Command) -> bool {
     }
 }
 
-/// The menu `entry` is in on `platform`: `None` for one the system brings itself, and the app menu
+/// The menu `entry` is in on `platform`: `None` for one that is not listed there, and the app menu
 /// of macOS as `""`.
 fn menu_of(platform: KeyPlatform, entry: &Entry) -> Option<&'static str> {
     match (platform, entry.command) {
-        (KeyPlatform::Mac, Command::Quit) => None,
-        (KeyPlatform::Mac, Command::Settings | Command::CheckForUpdates) => Some(""),
+        // The system brings its own Quit, and only macOS leaves the command to be installed.
+        (KeyPlatform::Mac, Command::Quit)
+        | (KeyPlatform::Windows | KeyPlatform::Linux, Command::InstallCli) => None,
+        (KeyPlatform::Mac, Command::Settings | Command::CheckForUpdates | Command::InstallCli) => {
+            Some("")
+        }
         _ => Some(entry.menu),
     }
 }
@@ -297,6 +305,10 @@ pub(crate) fn menu_items(platform: KeyPlatform, workspace: &Workspace) -> Vec<Me
             items.push(MenuItem::separator().menu(menu));
         }
         let command = entry.command;
+        // Left out, not greyed out, where there is no command to install.
+        if command == Command::InstallCli && !available(workspace, command) {
+            continue;
+        }
         let mut item = MenuItem::with_action(entry.title, move |window: &mut Window, tx| {
             run(window, command, tx);
         })
@@ -500,6 +512,9 @@ pub(crate) fn run(window: &mut Window, command: Command, tx: &mut Tx) {
         C::NextEnvironment => step_environment(window, true, tx),
         C::Settings => preferences::open(window),
         C::CheckForUpdates => window.dispatch(Action::AppUpdate(UpdateAction::Ask), tx),
+        C::InstallCli => {
+            window.dispatch(Action::Library(LibraryAction::InstallCli), tx);
+        }
         C::Quit => {
             if window.may_quit(tx) {
                 tx.quit();
@@ -594,6 +609,28 @@ mod tests {
                 file(&["-", "Settings…", "Check for Updates…", "Quit"])
             );
         }
+    }
+
+    #[test]
+    fn the_command_is_offered_on_macos_where_there_is_one_to_install() {
+        let mut installable = Workspace::default();
+        installable.app_command = Some("/Applications/Mockaw.app/Contents/Helpers/mockaw".into());
+        let offered = |platform, workspace: &Workspace| {
+            let items = menu_items(platform, workspace);
+            let titles: Vec<&str> = items.iter().map(MenuItem::title).collect();
+            let at = titles
+                .iter()
+                .position(|&t| t == "Install the mockaw Command…");
+            // Beside "Check for Updates…".
+            at.is_some_and(|at| titles[at - 1] == "Check for Updates…")
+        };
+        assert!(offered(KeyPlatform::Mac, &installable));
+        assert!(!offered(KeyPlatform::Mac, &Workspace::default()));
+        assert!(!offered(KeyPlatform::Windows, &installable));
+        assert!(!offered(KeyPlatform::Linux, &installable));
+        // The palette lists what is available.
+        assert!(available(&installable, Command::InstallCli));
+        assert!(!available(&Workspace::default(), Command::InstallCli));
     }
 
     #[test]

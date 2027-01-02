@@ -90,7 +90,7 @@ pub enum FileEffect {
     Check(EnvironmentId, PathBuf),
     /// From now on this is what the file is expected to hold.
     Known(PathBuf, Stamp),
-    /// Reading a specification is not waited for by the others.
+    /// One that can take long is not waited for by the others.
     Job(Job),
 }
 

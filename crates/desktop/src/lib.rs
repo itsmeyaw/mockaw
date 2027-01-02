@@ -6,6 +6,7 @@ pub mod install;
 #[cfg(windows)]
 mod product;
 pub mod state;
+pub mod terminal;
 pub mod update;
 
 mod background;
@@ -407,6 +408,13 @@ fn on_this_system(app: App<Window>) -> App<Window> {
     app
 }
 
+/// Nothing open, but what the menu offers to install, which it shows from the start.
+fn empty_workspace() -> Workspace {
+    let mut empty = Workspace::default();
+    empty.app_command = terminal::bundled_here();
+    empty
+}
+
 /// The app.
 pub fn app(places: Places, launch: impl FnOnce() -> Launch + 'static) -> App<Window> {
     let spec = AppSpec {
@@ -414,7 +422,7 @@ pub fn app(places: Places, launch: impl FnOnce() -> Launch + 'static) -> App<Win
         families: (SANS, "ui-monospace"),
         ..AppSpec::without_init(TITLE, SIZE, views::root)
     };
-    let empty = Workspace::default();
+    let empty = empty_workspace();
     // The system's menu bar, on macOS and Windows.
     let app = commands::menu_items(KeyPlatform::current(), &empty)
         .into_iter()
@@ -452,6 +460,7 @@ pub fn app(places: Places, launch: impl FnOnce() -> Launch + 'static) -> App<Win
         let deliver = deliver(handle.clone());
         let mut window = Window::new(workspace(&places));
         window.system_menu = Some((handle, availability(&empty)));
+        window.workspace.app_command.clone_from(&empty.app_command);
         let watching = window.workspace.settings.watch != WatchMode::Off;
         match Background::start(places, watching, deliver) {
             Ok(background) => window.background = Some(background),

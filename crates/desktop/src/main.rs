@@ -40,6 +40,10 @@ fn main() {
         mockoon: mockoon_folders(std::env::consts::OS, |name| std::env::var_os(name)),
         update: std::env::current_exe().ok().and_then(update::source_of),
     };
+    #[cfg(windows)]
+    if let (Ok(exe), Some(data)) = (std::env::current_exe(), &places.data) {
+        mockaw_desktop::terminal::windows::add_at_start(exe, data.clone());
+    }
     // Linux matches the window to the installed desktop entry, and so to its icon, by this.
     rune::set_app_id(mockaw_desktop::APP_ID);
     mockaw_desktop::app(places, launch).run();

@@ -169,10 +169,19 @@ Everything is also on the [releases page](https://github.com/itsmeyaw/mockaw/rel
 
 | System | Desktop app | `mockaw` command |
 |---|---|---|
-| macOS, Apple Silicon | `.dmg` | `.tar.gz` |
-| Windows, x64 | Setup, or portable `.zip` | `.zip` |
-| Linux, x64 | `.deb` or AppImage | `.tar.gz` |
-| Linux, arm64 | None | `.tar.gz` |
+| macOS, Apple Silicon | `.dmg` (20 MB) | `.tar.gz` (4 MB) |
+| Windows, x64 | Setup (31 MB) or portable `.zip` (25 MB) | `.zip` (5 MB) |
+| Linux, x64 | `.deb` (22 MB) or AppImage (25 MB) | `.tar.gz` (5 MB) |
+| Linux, arm64 | None | `.tar.gz` (4 MB) |
+
+Some downloads of the app bring the `mockaw` command too, so you need no second one:
+
+- **Windows setup file**: yes. Open a new terminal after Mockaw has started.
+- **Linux `.deb`**: yes.
+- **macOS `.dmg`**: move Mockaw to Applications, then choose **Mockaw > Install the mockaw Command…**.
+  macOS may ask for an administrator's password. If you delete the app, remove the link with
+  `sudo rm /usr/local/bin/mockaw`.
+- **Portable `.zip` and AppImage**: no.
 
 > [!IMPORTANT]
 > The packages are not signed, so macOS and Windows warn at the first start of a file that you
@@ -185,8 +194,8 @@ The desktop app looks for a new version at the start and once a day, which **Set
 off. It installs one only after you agree. If it came from Homebrew, Scoop, a `.deb` or the portable
 `.zip`, it tells you how to update instead.
 
-The app that the script installed updates itself. On macOS the command is inside the app and updates
-with it. On Windows and Linux, run the script again to update the command.
+The app that the script installed updates itself. On macOS and Windows the command is inside the app
+and updates with it. On Linux, run the script again to update the command.
 
 ## First use
 

@@ -20,6 +20,11 @@ Or take the files yourself:
 | Linux x64, glibc 2.35 or later | `mockaw-desktop_@VERSION@_amd64.deb` or `Mockaw-@VERSION@-linux-x86_64.AppImage` | `mockaw-cli-@VERSION@-linux-x64.tar.gz` (static) |
 | Linux arm64 | none | `mockaw-cli-@VERSION@-linux-arm64.tar.gz` (static) |
 
+The Windows setup file and the `.deb` also install the `mockaw` command; on Windows, open a new
+terminal after Mockaw has started. With the macOS `.dmg`, move Mockaw to Applications, then choose
+**Mockaw > Install the mockaw Command…**. If you delete the app, remove that link with
+`sudo rm /usr/local/bin/mockaw`. The portable `.zip` and the AppImage do not bring the command.
+
 The app updates itself from the `.tar.zst` files and `latest.json`, where this release has them;
 you need none of them.
 

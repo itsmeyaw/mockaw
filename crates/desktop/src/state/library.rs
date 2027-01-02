@@ -39,7 +39,7 @@ pub struct Offer {
     pub candidates: Vec<Candidate>,
 }
 
-/// Work on files for the library.
+/// Work on files for the library, and the link for the `mockaw` command.
 #[derive(Debug)]
 pub enum Job {
     /// `None` looks in the usual places.
@@ -75,6 +75,19 @@ pub enum Job {
         export: Box<HarExport>,
         to: PathBuf,
     },
+    /// Links the command inside the app to where terminals look.
+    InstallCli(PathBuf),
+}
+
+impl Job {
+    /// Whether it can take long, so that saves must not wait for it. The password for
+    /// [`Job::InstallCli`] is waited for as long as the user takes.
+    pub(crate) const fn waits(&self) -> bool {
+        matches!(
+            self,
+            Self::Import { .. } | Self::Reimport { .. } | Self::InstallCli(_)
+        )
+    }
 }
 
 /// What came of a [`Job`].
@@ -102,6 +115,9 @@ pub enum Report {
     Exported(Result<String, String>),
     /// What a HAR file that was written holds.
     ExportedHar(String),
+    /// What to tell of the `mockaw` command, `None` if the user cancelled, or why it was not
+    /// installed.
+    CliInstalled(Result<Option<String>, String>),
     /// A specification that was imported, to be added to an open Environment.
     Reimport {
         number: u64,
@@ -135,6 +151,8 @@ pub enum LibraryAction {
     Queue(ImportStep),
     /// Says something for a moment about files that wait.
     Tell(String),
+    /// Has terminals find the command inside the app, as macOS needs.
+    InstallCli,
     Done(Report),
 }
 
@@ -246,6 +264,11 @@ impl Workspace {
             LibraryAction::Specification(id) => self.specification(id),
             LibraryAction::Queue(step) => self.queue(step),
             LibraryAction::Tell(words) => self.tell(words),
+            LibraryAction::InstallCli => {
+                let command = self.app_command.clone();
+                let job = command.map(|c| Effect::from(FileEffect::Job(Job::InstallCli(c))));
+                job.into_iter().collect()
+            }
             LibraryAction::Done(report) => self.done(report),
         }
     }
@@ -497,9 +520,10 @@ impl Workspace {
                 effects
             }
             Report::Reimport { number, found } => self.preview(number, found),
-            Report::Exported(Ok(words)) => self.tell(words),
+            Report::Exported(Ok(words)) | Report::CliInstalled(Ok(Some(words))) => self.tell(words),
+            Report::CliInstalled(Ok(None)) => Vec::new(),
             Report::ExportedHar(words) => self.tell_until_closed(words),
-            Report::Exported(Err(problem)) => {
+            Report::Exported(Err(problem)) | Report::CliInstalled(Err(problem)) => {
                 self.messages.push(problem);
                 Vec::new()
             }
