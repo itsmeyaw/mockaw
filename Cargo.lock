@@ -911,7 +911,7 @@ dependencies = [
 
 [[package]]
 name = "mockaw-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "mockaw-core",
@@ -925,7 +925,7 @@ dependencies = [
 
 [[package]]
 name = "mockaw-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "regress",
@@ -938,7 +938,7 @@ dependencies = [
 
 [[package]]
 name = "mockaw-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "mockaw-core",
@@ -954,7 +954,7 @@ dependencies = [
 
 [[package]]
 name = "mockaw-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aes",
  "brotli-decompressor",
